@@ -126,6 +126,9 @@ pydocstyle = "google"
 python_version = "3.11"
 ignore_missing_imports = "True"
 
+[tool.uv.sources]
+pyomeca = { git = "https://github.com/Motion-Lab-HE-Arc/pyomeca.git" }
+
 
 
 
