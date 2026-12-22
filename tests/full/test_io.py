@@ -2,7 +2,9 @@ import array as arr
 import shutil
 from pathlib import Path
 
+import ezc3d
 import numpy as np
+import pandas as pd
 import pytest
 import xarray as xr
 
@@ -114,6 +116,34 @@ class TestReadEvents:
         assert events["label"].iloc[-1] == "Foot Off"
         assert events["context"].iloc[-1] == "Left"
         assert events["icon_id"].iloc[-1] == 2
+
+    def test_c3d_two_events(self, out_path):
+        # As many events as rows in TIMES (minutes and seconds)
+        written_events = pd.DataFrame({
+            "time": [1.5, 62.25],
+            "label": ["Foot Strike", "Foot Off"],
+            "context": ["Left", "Right"],
+            "icon_id": [1, 2],
+        })
+        C3dEventFileWriter(out_path).write_events(written_events)
+
+        events = C3dEventInputFileReader(out_path).get_events()
+
+        assert events["time"].tolist() == [1.5, 62.25]
+        assert events["label"].tolist() == ["Foot Strike", "Foot Off"]
+        assert events["context"].tolist() == ["Left", "Right"]
+        assert events["icon_id"].tolist() == [1, 2]
+
+    def test_c3d_two_events_without_context(self, out_path):
+        # E.g. the trigger events exported by Qualisys Track Manager
+        c3d = ezc3d.c3d(str(out_path))
+        c3d.add_parameter("EVENT", "LABELS", ["Trigger event", "Trigger event"])
+        c3d.add_parameter("EVENT", "TIMES", np.array([[0.0, 0.0], [0.08, 0.18]]))
+        c3d.write(str(out_path))
+
+        events = C3dEventInputFileReader(out_path).get_events()
+
+        assert events is None
 
 
 class TestMarkers:
