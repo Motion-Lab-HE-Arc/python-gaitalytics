@@ -2,7 +2,9 @@ import array as arr
 import shutil
 from pathlib import Path
 
+import ezc3d
 import numpy as np
+import pandas as pd
 import pytest
 import xarray as xr
 
@@ -23,7 +25,7 @@ INPUT_C3D_BIG_NO_EVENTS: Path = Path('./tests/full/data/test_big_no_events.c3d')
 INPUT_C3D_OVER_NO_EVENTS: Path = Path('./tests/full/data/treadmill_no_events.c3d')
 
 
-@pytest.fixture()
+@pytest.fixture
 def trial_small(request):
     configs = MappingConfigs(Path('./tests/full/config/pig_config.yaml'))
     markers = MarkersInputFileReader(INPUT_C3D_SMALL).get_markers()
@@ -39,7 +41,7 @@ def trial_small(request):
     return trial
 
 
-@pytest.fixture()
+@pytest.fixture
 def out_path(request):
     input_file = INPUT_C3D_BIG_NO_EVENTS
     out = Path('out/test_small_events.c3d')
@@ -52,7 +54,7 @@ def out_path(request):
     return out
 
 
-@pytest.fixture()
+@pytest.fixture
 def out_folder(request):
     out = Path('out/export')
 
@@ -114,6 +116,34 @@ class TestReadEvents:
         assert events["label"].iloc[-1] == "Foot Off"
         assert events["context"].iloc[-1] == "Left"
         assert events["icon_id"].iloc[-1] == 2
+
+    def test_c3d_two_events(self, out_path):
+        # As many events as rows in TIMES (minutes and seconds)
+        written_events = pd.DataFrame({
+            "time": [1.5, 62.25],
+            "label": ["Foot Strike", "Foot Off"],
+            "context": ["Left", "Right"],
+            "icon_id": [1, 2],
+        })
+        C3dEventFileWriter(out_path).write_events(written_events)
+
+        events = C3dEventInputFileReader(out_path).get_events()
+
+        assert events["time"].tolist() == [1.5, 62.25]
+        assert events["label"].tolist() == ["Foot Strike", "Foot Off"]
+        assert events["context"].tolist() == ["Left", "Right"]
+        assert events["icon_id"].tolist() == [1, 2]
+
+    def test_c3d_two_events_without_context(self, out_path):
+        # E.g. the trigger events exported by Qualisys Track Manager
+        c3d = ezc3d.c3d(str(out_path))
+        c3d.add_parameter("EVENT", "LABELS", ["Trigger event", "Trigger event"])
+        c3d.add_parameter("EVENT", "TIMES", np.array([[0.0, 0.0], [0.08, 0.18]]))
+        c3d.write(str(out_path))
+
+        events = C3dEventInputFileReader(out_path).get_events()
+
+        assert events is None
 
 
 class TestMarkers:

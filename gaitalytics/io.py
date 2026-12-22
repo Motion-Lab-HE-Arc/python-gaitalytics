@@ -237,9 +237,10 @@ class C3dEventInputFileReader(_EventInputFileReader):
         values: list = []
         for section in self._get_sections(section_base):
             current_values = self._c3d["parameters"]["EVENT"][section]["value"]
-            if len(current_values) == 2:
-                # convert TIMES: c3d specifics values[0] as
-                # minutes and values[1] as seconds
+            if section_base == "TIMES":
+                # c3d specifies values[0] as minutes and values[1] as seconds.
+                # Don't rely on the length: with exactly two events, the other
+                # sections also have two values.
                 current_values = current_values[1] + (current_values[0] * 60)
                 current_values = np.round(current_values, 3)
             if type(current_values) is np.ndarray:
