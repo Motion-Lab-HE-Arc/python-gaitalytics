@@ -25,7 +25,7 @@ INPUT_C3D_BIG_NO_EVENTS: Path = Path('./tests/full/data/test_big_no_events.c3d')
 INPUT_C3D_OVER_NO_EVENTS: Path = Path('./tests/full/data/treadmill_no_events.c3d')
 
 
-@pytest.fixture()
+@pytest.fixture
 def trial_small(request):
     configs = MappingConfigs(Path('./tests/full/config/pig_config.yaml'))
     markers = MarkersInputFileReader(INPUT_C3D_SMALL).get_markers()
@@ -41,7 +41,7 @@ def trial_small(request):
     return trial
 
 
-@pytest.fixture()
+@pytest.fixture
 def out_path(request):
     input_file = INPUT_C3D_BIG_NO_EVENTS
     out = Path('out/test_small_events.c3d')
@@ -54,7 +54,7 @@ def out_path(request):
     return out
 
 
-@pytest.fixture()
+@pytest.fixture
 def out_folder(request):
     out = Path('out/export')
 
